@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="gulab">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f1e7">
+  <title>Udeshay &amp; Shalu · Our Love Story</title>
+  <meta name="description" content="From eight years of love to our wedding and the life we’re building together. Read Udeshay and Shalu’s story in English or Hindi.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Udeshay &amp; Shalu · Our Love Story">
+  <meta property="og:description" content="Eight years to our wedding, and a lifetime still to write. Read our story in English or Hindi.">
+  <link rel="icon" href="./logo.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./books.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="./" id="home">
+      <span class="brand-mark"><img src="./logo.png" width="40" height="31" alt=""></span>
+      <span>Udeshay &amp; Shalu</span>
+    </a>
+    <nav class="languages" id="languages" aria-label="Story language">
+      <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
+    </nav>
+  </header>
+  <main>
+    <section class="landing" id="landing" aria-labelledby="title">
+      <div class="intro">
+        <p class="overline" id="kicker">OUR LOVE STORY</p>
+        <h1 id="title">Eight years.<br>A lifetime to go.</h1>
+        <p class="intro-copy" id="intro-copy">The years before our wedding, the day we got married, and the life we’re building together. This is our story.</p>
+        <a class="primary" id="open-book" href="#read"><span id="open-label">Open the book</span><span aria-hidden="true">→</span></a>
+        <p class="edition-note" id="edition-note">Read in English or हिन्दी</p>
+      </div>
+      <div class="cover-wrap">
+        <figure class="cover">
+          <div class="cover-frame">
+            <img class="wedding" src="./cover.webp" width="1200" height="1091" fetchpriority="high" alt="Udeshay and Shalu in their wedding clothes">
+            <span class="seal"><img src="./logo.png" width="70" height="54" alt=""></span>
+            <figcaption><span id="cover-title">My First Love, My Last Forever</span><span class="cover-names">Udeshay &amp; Shalu</span></figcaption>
+          </div>
+        </figure>
+      </div>
+    </section>
+    <section class="reader" id="read" aria-labelledby="reader-title" hidden>
+      <header class="reader-head">
+        <div>
+          <a class="quiet" href="./" id="back-cover">← Back to cover</a>
+          <h1 id="reader-title">My First Love, My Last Forever</h1>
+        </div>
+        <div class="reader-tools">
+          <label class="chapter"><span id="chapter-label">Chapters</span><select id="chapters"></select></label>
+          <button class="control" type="button" id="theme-open">Theme</button>
+        </div>
+      </header>
+      <div class="reader-body">
+        <article class="book-page" id="page">
+          <button class="page-image" id="zoom-open" type="button" aria-label="Enlarge page"><img id="page-image" alt=""></button>
+          <div class="page-message" id="page-message" hidden><p id="message-text" role="status"></p><button class="control" id="retry" type="button" hidden>Try again</button></div>
+        </article>
+      </div>
+      <nav class="page-controls" id="page-controls" aria-label="Page controls">
+        <div class="page-buttons">
+          <button class="control" id="prev" type="button"><span aria-hidden="true">←</span> <span id="prev-label">Previous</span></button>
+          <button class="control zoom-button" id="zoom-button" type="button" aria-controls="zoom"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M10.5 7.5v6m-3-3h6"/></svg><span id="zoom-label">Zoom</span></button>
+          <button class="control" id="next" type="button"><span id="next-label">Next</span> <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="position" role="status" aria-live="polite"></p>
+        <progress id="progress" max="1" value="0" aria-label="Reading progress"></progress>
+      </nav>
+    </section>
+    <noscript><p class="no-script">Enable JavaScript to use the book reader. <a href="./pages/en/1.webp">First English page</a> · <a href="./pages/hi/1.webp" lang="hi">हिन्दी का पहला पन्ना</a></p></noscript>
+  </main>
+  <dialog id="themes" aria-labelledby="themes-title">
+    <header class="dialog-head"><h2 id="themes-title">Reader theme</h2><form method="dialog"><button class="icon-control" id="themes-close" aria-label="Close">×</button></form></header>
+    <div class="theme-options">
+      <button class="control" type="button" data-theme-option="gulab" aria-pressed="true">Rose</button>
+      <button class="control" type="button" data-theme-option="chandni" aria-pressed="false">Moonlight</button>
+      <button class="control" type="button" data-theme-option="genda" aria-pressed="false">Marigold</button>
+    </div>
+  </dialog>
+  <dialog class="zoom-dialog" id="zoom" aria-labelledby="zoom-title">
+    <header class="dialog-head zoom-head">
+      <h2 id="zoom-title">Enlarged page</h2>
+      <div class="zoom-tools">
+        <button class="icon-control" type="button" id="zoom-out" aria-label="Zoom out">−</button>
+        <button class="icon-control" type="button" id="zoom-in" aria-label="Zoom in">+</button>
+        <form method="dialog"><button class="icon-control" id="zoom-close" aria-label="Close">×</button></form>
+      </div>
+    </header>
+    <div class="zoom-scroll" id="zoom-scroll" tabindex="0"><img id="zoom-image" alt=""></div>
+  </dialog>
+</body>
+</html>
