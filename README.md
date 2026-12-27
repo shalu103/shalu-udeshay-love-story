@@ -1,6 +1,6 @@
 # Udeshay & Shalu · Our Love Story
 
-A bilingual wedding storybook with the original English and Hindi editions. The reader supports chapter jumps, swipe and keyboard navigation, page zoom, and separate bookmarks for each language.
+A bilingual wedding storybook with the original English and Hindi editions. The reader turns by the page corners or arrow keys on desktop. On a phone, swipe up or down to turn and pinch with two fingers to zoom. Both editions have chapter jumps and separate bookmarks.
 
 ## Preview locally
 

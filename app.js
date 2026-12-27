@@ -6,9 +6,11 @@ const labels = {
     open: "Open the book", resume: "Continue reading", edition: "Read in English or हिन्दी", back: "← Back to cover",
     chapters: "Chapters", beginning: "Beginning", chapter: (n) => "Chapter " + n,
     wedding: "Our wedding", theme: "Theme", themes: "Reader theme", options: ["Rose", "Moonlight", "Marigold"], close: "Close",
-    previous: "Previous", next: "Next", zoom: "Zoom", enlarge: "Enlarge page", enlarged: "Enlarged page",
-    zoomIn: "Zoom in", zoomOut: "Zoom out", language: "Story language", controls: "Page controls",
-    progress: "Reading progress", photo: "Udeshay and Shalu together", hands: "Udeshay and Shalu holding hands",
+    cornerPrev: "Turn back at the corner", cornerNext: "Turn forward at the corner",
+    spreadHint: "Turn a corner or use the left and right arrow keys.", phoneHint: "Swipe up for the next page, down for the previous page, or pinch with two fingers to zoom.",
+    motion: "Page turns and falling leaves",
+    spread: (first, last, total) => "Pages " + first + "–" + last + " of " + total,
+    language: "Story language", photo: "Udeshay and Shalu together", hands: "Udeshay and Shalu holding hands",
     coverAlt: "Udeshay and Shalu in their wedding clothes",
     position: (p, n) => "Page " + p + " of " + n, loading: "Opening page…", error: "This page couldn’t load.", retry: "Try again",
   },
@@ -18,9 +20,11 @@ const labels = {
     open: "किताब खोलें", resume: "आगे पढ़ें", edition: "हिन्दी और English में पढ़ें", back: "← कवर पर लौटें",
     chapters: "अध्याय", beginning: "शुरुआत", chapter: (n) => "अध्याय " + n,
     wedding: "हमारी शादी", theme: "रंग", themes: "किताब का रंग", options: ["गुलाब", "चाँदनी", "गेंदा"], close: "बंद करें",
-    previous: "पिछला", next: "अगला", zoom: "बड़ा करें", enlarge: "पन्ना बड़ा करें", enlarged: "बड़ा पन्ना",
-    zoomIn: "और बड़ा करें", zoomOut: "छोटा करें", language: "कहानी की भाषा", controls: "पन्ने बदलें",
-    progress: "कितना पढ़ा", photo: "उदेशय और शालू साथ में", hands: "उदेशय और शालू के हाथ",
+    cornerPrev: "कोने से पिछला पन्ना पलटें", cornerNext: "कोने से अगला पन्ना पलटें",
+    spreadHint: "पन्ना पलटने के लिए कोने पर टैप करें या बायाँ या दायाँ तीर दबाएँ।", phoneHint: "अगले पन्ने के लिए ऊपर, पिछले पन्ने के लिए नीचे स्वाइप करें। बड़ा करने के लिए दो उँगलियों का इस्तेमाल करें।",
+    motion: "पन्ने पलटने और पत्तियाँ गिरने की ऐनिमेशन",
+    spread: (first, last, total) => "पन्ने " + first + "–" + last + " / " + total,
+    language: "कहानी की भाषा", photo: "उदेशय और शालू साथ में", hands: "उदेशय और शालू के हाथ",
     coverAlt: "शादी के जोड़े में उदेशय और शालू",
     position: (p, n) => "पन्ना " + p + " / " + n, loading: "पन्ना खुल रहा है…", error: "यह पन्ना खुल नहीं पाया।", retry: "फिर से कोशिश करें",
   },
@@ -32,19 +36,21 @@ const store = {
 };
 const languageButtons = [...document.querySelectorAll("[data-lang]")];
 const themeButtons = [...document.querySelectorAll("[data-theme-option]")];
-const pageImage = $("page-image");
-const pageButton = $("zoom-open");
-const zoomDialog = $("zoom");
-const zoomScroll = $("zoom-scroll");
+const binding = $("book");
+const spread = $("spread");
+const turnLayer = $("turn-layer");
+const wide = matchMedia("(min-width: 850px)");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const bookShell = $("book-shell");
 
 let language = store.get("lang") === "hi" ? "hi" : "en";
 let book = BOOKS[language];
 let ui = labels[language];
 let page = savedPage();
-let loadId = 0;
-let loaded = false;
-let zoomLevel = 1;
-let touchStart;
+let visibleLeaves = [];
+let turnTimer;
+let view = { scale: 1, x: 0, y: 0 };
+let gesture;
 
 function savedPage() {
   const value = Number(store.get("story-page-" + language));
@@ -70,12 +76,10 @@ function localize() {
   for (const [id, value] of Object.entries({
     kicker: ui.kicker, "intro-copy": ui.intro, "edition-note": ui.edition, "back-cover": ui.back,
     "cover-title": book.title, "reader-title": book.title, "chapter-label": ui.chapters,
-    "theme-open": ui.theme, "themes-title": ui.themes, "prev-label": ui.previous, "next-label": ui.next,
-    "zoom-label": ui.zoom, "zoom-title": ui.enlarged, retry: ui.retry,
+    "theme-open": ui.theme, "themes-title": ui.themes, "motion-label": ui.motion,
   })) $(id).textContent = value;
   for (const [id, value] of Object.entries({
-    languages: ui.language, "page-controls": ui.controls, progress: ui.progress, "zoom-open": ui.enlarge,
-    "themes-close": ui.close, "zoom-close": ui.close, "zoom-in": ui.zoomIn, "zoom-out": ui.zoomOut,
+    languages: ui.language, "corner-prev": ui.cornerPrev, "corner-next": ui.cornerNext, "themes-close": ui.close,
   })) $(id).setAttribute("aria-label", value);
 
   document.querySelector(".wedding").alt = ui.coverAlt;
@@ -95,78 +99,201 @@ function setTheme(theme) {
   themeButtons.forEach((button) => button.setAttribute("aria-pressed", button.dataset.themeOption === selected));
 }
 
-function setMessage(message, failed = false) {
-  $("page-message").hidden = !message;
-  $("page-message").classList.toggle("is-error", failed);
-  $("message-text").textContent = message;
-  $("retry").hidden = !failed;
+function setMotion() {
+  const enabled = !reduced.matches && store.get("storybook-motion") !== "off";
+  document.documentElement.dataset.motion = enabled ? "on" : "off";
+  $("motion").checked = enabled;
+  $("motion").disabled = reduced.matches;
+  if (!enabled && turnLayer.firstChild) renderBook();
 }
 
-function prefetchNext() {
-  if (page >= book.pages + 2 || navigator.connection?.saveData) return;
-  const upcoming = new Image();
-  upcoming.fetchPriority = "low";
-  upcoming.src = pageSource(page + 1);
+function pagesFor(number) {
+  if (!wide.matches) return [number];
+  const first = number - (number + 1) % 2;
+  return [first, first + 1 <= book.pages + 2 ? first + 1 : null];
 }
 
-function renderPage() {
-  const id = ++loadId;
-  const source = pageSource(page);
-  const alt = pageLabel(page);
+function updatePosition() {
+  const numbers = pagesFor(page).filter(Boolean);
+  const [first, last] = numbers;
   const chapterStarts = [1, ...book.chapters, book.pages + 1];
   $("chapters").value = String(chapterStarts.filter((start) => start <= page).pop());
-  $("prev").disabled = page <= 1;
-  $("next").disabled = page >= book.pages + 2;
-  $("position").textContent = page <= book.pages ? alt : ui.wedding;
-  $("progress").value = Math.min(1, page / book.pages);
-  loaded = false;
-  $("zoom-button").disabled = true;
-  pageButton.setAttribute("aria-busy", "true");
-  pageButton.setAttribute("aria-disabled", "true");
-  pageImage.alt = alt;
-  const delay = setTimeout(() => { if (id === loadId && !loaded) setMessage(ui.loading); }, 250);
-  setMessage("");
-  pageImage.onload = () => {
-    if (id !== loadId) return;
-    clearTimeout(delay);
-    loaded = true;
-    $("zoom-button").disabled = false;
-    pageButton.removeAttribute("aria-busy");
-    pageButton.removeAttribute("aria-disabled");
-    setMessage("");
-    prefetchNext();
-  };
-  pageImage.onerror = () => {
-    if (id !== loadId) return;
-    clearTimeout(delay);
-    pageButton.removeAttribute("aria-busy");
-    setMessage(ui.error, true);
-  };
-  // A fresh element request also lets the retry button reload the same URL.
-  pageImage.removeAttribute("src");
-  pageImage.src = source;
+  $("corner-prev").disabled = first === 1;
+  $("corner-next").disabled = numbers.at(-1) === book.pages + 2;
+  $("position").textContent = first > book.pages ? ui.wedding
+    : last && last <= book.pages ? ui.spread(first, last, book.pages)
+    : ui.position(first, book.pages) + (last ? " · " + ui.wedding : "");
+  $("turn-hint").textContent = wide.matches ? ui.spreadHint : ui.phoneHint;
 }
 
-function goTo(number) {
-  if (!Number.isInteger(number) || number < 1 || number > book.pages + 2 || number === page) return;
-  const effect = number > page ? "turn-next" : "turn-prev";
-  const paper = $("page");
-  paper.classList.remove("turn-next", "turn-prev");
-  requestAnimationFrame(() => paper.classList.add(effect));
-  page = number;
-  store.set("story-page-" + language, page);
-  renderPage();
-  if (paper.getBoundingClientRect().bottom > innerHeight || paper.getBoundingClientRect().top < 0) {
-    paper.scrollIntoView({ block: "start" });
+function picture(number, decorative = false) {
+  const img = new Image();
+  img.className = "book-image";
+  img.alt = decorative ? "" : pageLabel(number);
+  img.draggable = false;
+  img.decoding = "async";
+  return img;
+}
+
+function pageSurface(number, side) {
+  const leaf = document.createElement("div");
+  leaf.className = "leaf-page " + side;
+  if (!number) {
+    leaf.classList.add("endpaper");
+    leaf.setAttribute("aria-hidden", "true");
+    const mark = new Image();
+    mark.alt = "";
+    mark.src = "./logo.png";
+    leaf.append(mark);
+    return leaf;
   }
+
+  leaf.dataset.number = number;
+  const img = picture(number);
+  const message = document.createElement("div");
+  message.className = "page-message";
+  message.textContent = ui.loading;
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "control";
+  retry.textContent = ui.retry;
+
+  function load() {
+    leaf.dataset.state = "pending";
+    message.classList.remove("is-error");
+    message.textContent = ui.loading;
+    message.hidden = false;
+    img.src = pageSource(number);
+  }
+
+  img.onload = () => {
+    leaf.dataset.state = "ready";
+    message.hidden = true;
+  };
+  img.onerror = () => {
+    leaf.dataset.state = "error";
+    message.classList.add("is-error");
+    message.textContent = ui.error;
+    message.append(retry);
+  };
+  retry.onclick = () => { img.removeAttribute("src"); load(); };
+  leaf.append(img, message);
+  if (number <= book.pages) {
+    const folio = document.createElement("span");
+    folio.className = "folio";
+    folio.setAttribute("aria-hidden", "true");
+    folio.textContent = number;
+    leaf.append(folio);
+  }
+  load();
+  return leaf;
+}
+
+function prefetch() {
+  if (navigator.connection?.saveData) return;
+  const next = pagesFor(page).filter(Boolean).at(-1) + 1;
+  for (let i = next; i < next + (wide.matches ? 2 : 1) && i <= book.pages + 2; i++) {
+    const upcoming = new Image();
+    upcoming.fetchPriority = "low";
+    upcoming.src = pageSource(i);
+  }
+}
+
+function clearTurn() {
+  clearTimeout(turnTimer);
+  turnLayer.replaceChildren();
+  delete binding.dataset.turning;
+}
+
+function showLeaves(leaves) {
+  visibleLeaves = leaves;
+  spread.replaceChildren(...leaves);
+}
+
+function renderBook() {
+  clearTurn();
+  bookShell.dataset.wide = wide.matches;
+  setView(1);
+  showLeaves(pagesFor(page).map((number, i) => pageSurface(number, i === 0 ? "left" : "right")));
+  updatePosition();
+  prefetch();
+}
+
+function sheetSide(leaf, reverse) {
+  const side = document.createElement("div");
+  side.className = "sheet-side " + (leaf?.classList.contains("left") ? "left" : "right");
+  if (reverse) side.classList.add("reverse");
+  if (leaf?.dataset.number) {
+    const img = picture(Number(leaf.dataset.number), true);
+    img.src = pageSource(leaf.dataset.number);
+    side.append(img);
+  } else {
+    side.classList.add("endpaper");
+  }
+  return side;
+}
+
+function animateTurn(forward) {
+  const paired = wide.matches;
+  const old = visibleLeaves;
+  const target = pagesFor(page).map((number, i) => pageSurface(number, i === 0 ? "left" : "right"));
+  const sheet = document.createElement("div");
+  sheet.className = "turn-sheet" + (forward ? "" : " backward");
+  const front = sheetSide(old[forward && paired ? 1 : 0], false);
+  const fold = document.createElement("span");
+  fold.className = "turn-fold";
+  front.append(fold);
+  sheet.append(front);
+  if (paired) sheet.append(sheetSide(target[forward ? 0 : 1], true));
+
+  spread.replaceChildren(...(paired ? (forward ? [old[0], target[1]] : [target[0], old[1]]) : target));
+  binding.dataset.turning = "true";
+  turnLayer.append(sheet);
+
+  function finish() {
+    if (turnLayer.firstChild !== sheet) return;
+    clearTurn();
+    showLeaves(target);
+    updatePosition();
+    prefetch();
+  }
+
+  sheet.addEventListener("animationend", (event) => { if (event.target === sheet) finish(); });
+  turnTimer = setTimeout(finish, 800);
+}
+
+function goTo(number, animate = false) {
+  if (number < 1 || number > book.pages + 2 || page === number) return;
+  const forward = number > page;
+  const sameSpread = pagesFor(number)[0] === pagesFor(page)[0];
+  page = number;
+  setView(1);
+  store.set("story-page-" + language, number);
+  if (sameSpread && !turnLayer.firstChild) {
+    updatePosition();
+  } else if (animate && document.documentElement.dataset.motion === "on") {
+    animateTurn(forward);
+  } else {
+    renderBook();
+  }
+}
+
+function turn(forward) {
+  if (turnLayer.firstChild) return;
+  const [first] = pagesFor(page);
+  const step = wide.matches ? 2 : 1;
+  goTo(first + (forward ? step : -step), true);
 }
 
 function showView(focusHeading = false) {
   const reading = location.hash === "#read";
   $("landing").hidden = reading;
   $("read").hidden = !reading;
+  const languageSlot = $(reading ? "book-language" : "cover-language");
+  if ($("languages").parentElement !== languageSlot) languageSlot.append($("languages"));
   $("open-label").textContent = page > 1 ? ui.resume : ui.open;
-  if (reading) renderPage();
+  if (reading) renderBook();
+  else clearTurn();
   if (focusHeading) {
     const heading = reading ? $("reader-title") : $("title");
     heading.tabIndex = -1;
@@ -182,25 +309,74 @@ function returnToCover(event) {
   showView(true);
 }
 
-function setZoom(level) {
-  zoomLevel = Math.min(3, Math.max(1, level));
-  const priorWidth = zoomScroll.scrollWidth;
-  const position = (zoomScroll.scrollLeft + zoomScroll.clientWidth / 2) / Math.max(1, priorWidth);
-  zoomScroll.style.setProperty("--zoom", zoomLevel * 100 + "%");
-  zoomScroll.scrollLeft = position * zoomScroll.scrollWidth - zoomScroll.clientWidth / 2;
-  $("zoom-in").disabled = zoomLevel >= 3;
-  $("zoom-out").disabled = zoomLevel <= 1;
+function setView(scale, x = 0, y = 0) {
+  const clampOffset = (offset, size) => Math.min(0, Math.max(size * (1 - scale), offset));
+  view = { scale, x: clampOffset(x, binding.clientWidth), y: clampOffset(y, binding.clientHeight) };
+  binding.dataset.zoomed = scale > 1;
+  spread.style.setProperty("--view-scale", scale);
+  spread.style.setProperty("--pan-x", view.x + "px");
+  spread.style.setProperty("--pan-y", view.y + "px");
 }
 
-function openZoom() {
-  if (!loaded || zoomDialog.open) return;
-  $("zoom-image").src = pageImage.currentSrc;
-  $("zoom-image").alt = pageImage.alt;
-  zoomDialog.showModal();
-  setZoom(1.5);
-  zoomScroll.scrollTo(0, 0);
-  $("zoom-close").focus();
+function pinchPoints(touches) {
+  const [first, second] = touches;
+  return {
+    x: (first.clientX + second.clientX) / 2,
+    y: (first.clientY + second.clientY) / 2,
+    distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+  };
 }
+
+binding.addEventListener("touchstart", (event) => {
+  if (turnLayer.firstChild) return;
+  if (event.touches.length === 2) {
+    gesture = { kind: "pinch", ...pinchPoints(event.touches), origin: view };
+  } else if (event.touches.length === 1) {
+    const [touch] = event.touches;
+    gesture = { kind: view.scale > 1 ? "pan" : "swipe", x: touch.clientX, y: touch.clientY, origin: view };
+  }
+}, { passive: true });
+
+binding.addEventListener("touchmove", (event) => {
+  if (!gesture) return;
+  if (gesture.kind === "pinch" && gesture.distance && event.touches.length === 2) {
+    const pinch = pinchPoints(event.touches);
+    const scale = Math.min(3, Math.max(1, gesture.origin.scale * pinch.distance / gesture.distance));
+    const ratio = scale / gesture.origin.scale;
+    const { left, top } = binding.getBoundingClientRect();
+    setView(scale,
+      pinch.x - left - (gesture.x - left - gesture.origin.x) * ratio,
+      pinch.y - top - (gesture.y - top - gesture.origin.y) * ratio);
+  } else if (gesture.kind === "pan" && event.touches.length === 1) {
+    const [touch] = event.touches;
+    setView(view.scale, gesture.origin.x + touch.clientX - gesture.x, gesture.origin.y + touch.clientY - gesture.y);
+  }
+}, { passive: true });
+
+binding.addEventListener("touchcancel", () => { gesture = null; }, { passive: true });
+binding.addEventListener("touchend", (event) => {
+  const start = gesture;
+  gesture = null;
+  if (start?.kind === "pinch" && event.touches.length === 1 && view.scale > 1) {
+    const [remaining] = event.touches;
+    gesture = { kind: "pan", x: remaining.clientX, y: remaining.clientY, origin: view };
+    return;
+  }
+  if (!start || event.touches.length || turnLayer.firstChild) return;
+  const [touch] = event.changedTouches;
+  const x = touch.clientX - start.x;
+  const y = touch.clientY - start.y;
+  if (start.kind !== "swipe") {
+    if (start.kind === "pinch" || Math.hypot(x, y) > 5) event.preventDefault();
+    return;
+  }
+  const vertical = !wide.matches && Math.abs(y) >= Math.abs(x);
+  const axis = vertical ? y : x;
+  const cross = vertical ? x : y;
+  if (Math.abs(axis) < 50 || Math.abs(axis) < Math.abs(cross) * 1.15) return;
+  event.preventDefault();
+  turn(axis < 0);
+}, { passive: false });
 
 languageButtons.forEach((button) => button.addEventListener("click", () => {
   if (button.dataset.lang === language) return;
@@ -215,38 +391,39 @@ languageButtons.forEach((button) => button.addEventListener("click", () => {
 themeButtons.forEach((button) => button.addEventListener("click", () => setTheme(button.dataset.themeOption)));
 $("theme-open").addEventListener("click", () => $("themes").showModal());
 $("chapters").addEventListener("change", (event) => goTo(Number(event.target.value)));
-$("prev").addEventListener("click", () => goTo(page - 1));
-$("next").addEventListener("click", () => goTo(page + 1));
-$("retry").addEventListener("click", renderPage);
+$("corner-prev").addEventListener("click", () => turn(false));
+$("corner-next").addEventListener("click", () => turn(true));
+$("motion").addEventListener("change", (event) => {
+  store.set("storybook-motion", event.target.checked ? "on" : "off");
+  setMotion();
+});
+reduced.addEventListener("change", setMotion);
+wide.addEventListener("change", () => {
+  if (!$("read").hidden) renderBook();
+});
 $("home").addEventListener("click", returnToCover);
 $("back-cover").addEventListener("click", returnToCover);
-$("zoom-button").addEventListener("click", openZoom);
-pageButton.addEventListener("click", openZoom);
-$("zoom-in").addEventListener("click", () => setZoom(zoomLevel + 0.5));
-$("zoom-out").addEventListener("click", () => setZoom(zoomLevel - 0.5));
-zoomDialog.addEventListener("close", () => $("zoom-image").removeAttribute("src"));
 window.addEventListener("hashchange", () => showView(true));
 document.addEventListener("keydown", (event) => {
   if ($("read").hidden || document.querySelector("dialog[open]") || event.target.closest("select, input, textarea") || event.metaKey || event.ctrlKey || event.altKey) return;
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  if (event.key === "Escape" && view.scale > 1) { setView(1); return; }
+  const forward = event.key === "ArrowRight" || (!wide.matches && event.key === "ArrowDown");
+  const backward = event.key === "ArrowLeft" || (!wide.matches && event.key === "ArrowUp");
+  if (!forward && !backward) return;
   event.preventDefault();
-  goTo(page + (event.key === "ArrowRight" ? 1 : -1));
+  turn(forward);
 });
-$("page").addEventListener("touchstart", (event) => {
-  touchStart = event.touches.length === 1 ? event.touches[0] : null;
-}, { passive: true });
-$("page").addEventListener("touchcancel", () => { touchStart = null; }, { passive: true });
-$("page").addEventListener("touchend", (event) => {
-  if (!touchStart || event.touches.length) return;
-  const end = event.changedTouches[0];
-  const x = end.clientX - touchStart.clientX;
-  const y = end.clientY - touchStart.clientY;
-  touchStart = null;
-  if (Math.abs(x) < 55 || Math.abs(x) < Math.abs(y) * 1.5) return;
-  event.preventDefault();
-  goTo(page + (x < 0 ? 1 : -1));
-}, { passive: false });
+
+for (const [left, size, duration, delay] of [
+  [5, 12, 17, -7], [14, 10, 20, -15], [25, 14, 24, -18], [43, 10, 19, -14],
+  [60, 13, 22, -3], [79, 15, 25, -20], [90, 11, 19, -9], [96, 13, 23, -17],
+]) {
+  const leaf = document.createElement("i");
+  leaf.style.cssText = "--left:" + left + "%;--size:" + size + "px;--duration:" + duration + "s;--delay:" + delay + "s";
+  $("leaves").append(leaf);
+}
 
 setTheme(store.get("theme"));
+setMotion();
 localize();
 showView();

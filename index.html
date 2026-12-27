@@ -20,10 +20,10 @@
       <span class="brand-mark"><img src="./logo.png" width="40" height="31" alt=""></span>
       <span>Udeshay &amp; Shalu</span>
     </a>
-    <nav class="languages" id="languages" aria-label="Story language">
+    <div id="cover-language"><nav class="languages" id="languages" aria-label="Story language">
       <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
       <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
-    </nav>
+    </nav></div>
   </header>
   <main>
     <section class="landing" id="landing" aria-labelledby="title">
@@ -50,26 +50,29 @@
           <a class="quiet" href="./" id="back-cover">← Back to cover</a>
           <h1 id="reader-title">My First Love, My Last Forever</h1>
         </div>
-        <div class="reader-tools">
-          <label class="chapter"><span id="chapter-label">Chapters</span><select id="chapters"></select></label>
-          <button class="control" type="button" id="theme-open">Theme</button>
-        </div>
       </header>
+      <div class="leaves" id="leaves" aria-hidden="true"></div>
       <div class="reader-body">
-        <article class="book-page" id="page">
-          <button class="page-image" id="zoom-open" type="button" aria-label="Enlarge page"><img id="page-image" alt=""></button>
-          <div class="page-message" id="page-message" hidden><p id="message-text" role="status"></p><button class="control" id="retry" type="button" hidden>Try again</button></div>
-        </article>
-      </div>
-      <nav class="page-controls" id="page-controls" aria-label="Page controls">
-        <div class="page-buttons">
-          <button class="control" id="prev" type="button"><span aria-hidden="true">←</span> <span id="prev-label">Previous</span></button>
-          <button class="control zoom-button" id="zoom-button" type="button" aria-controls="zoom"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M10.5 7.5v6m-3-3h6"/></svg><span id="zoom-label">Zoom</span></button>
-          <button class="control" id="next" type="button"><span id="next-label">Next</span> <span aria-hidden="true">→</span></button>
+        <div class="book-shell" id="book-shell" data-wide="false">
+          <div class="book-tools">
+            <div class="reader-tools">
+              <label class="chapter"><span class="visually-hidden" id="chapter-label">Chapters</span><select id="chapters"></select></label>
+              <button class="control" type="button" id="theme-open">Theme</button>
+            </div>
+            <div id="book-language"></div>
+          </div>
+          <div class="book" id="book" role="group" tabindex="0" aria-labelledby="reader-title" aria-describedby="turn-hint">
+            <div class="binding" aria-hidden="true"></div>
+            <div class="paper-stack" aria-hidden="true"></div>
+            <div class="page-window"><div class="spread" id="spread"></div></div>
+            <div class="turn-layer" id="turn-layer" aria-hidden="true"></div>
+            <button class="corner corner-prev" id="corner-prev" type="button" aria-label="Turn back"></button>
+            <button class="corner corner-next" id="corner-next" type="button" aria-label="Turn forward"></button>
+          </div>
+          <p id="position" role="status" aria-live="polite"></p>
+          <p class="visually-hidden" id="turn-hint"></p>
         </div>
-        <p id="position" role="status" aria-live="polite"></p>
-        <progress id="progress" max="1" value="0" aria-label="Reading progress"></progress>
-      </nav>
+      </div>
     </section>
     <noscript><p class="no-script">Enable JavaScript to use the book reader. <a href="./pages/en/1.webp">First English page</a> · <a href="./pages/hi/1.webp" lang="hi">हिन्दी का पहला पन्ना</a></p></noscript>
   </main>
@@ -80,17 +83,7 @@
       <button class="control" type="button" data-theme-option="chandni" aria-pressed="false">Moonlight</button>
       <button class="control" type="button" data-theme-option="genda" aria-pressed="false">Marigold</button>
     </div>
-  </dialog>
-  <dialog class="zoom-dialog" id="zoom" aria-labelledby="zoom-title">
-    <header class="dialog-head zoom-head">
-      <h2 id="zoom-title">Enlarged page</h2>
-      <div class="zoom-tools">
-        <button class="icon-control" type="button" id="zoom-out" aria-label="Zoom out">−</button>
-        <button class="icon-control" type="button" id="zoom-in" aria-label="Zoom in">+</button>
-        <form method="dialog"><button class="icon-control" id="zoom-close" aria-label="Close">×</button></form>
-      </div>
-    </header>
-    <div class="zoom-scroll" id="zoom-scroll" tabindex="0"><img id="zoom-image" alt=""></div>
+    <label class="motion-option"><input id="motion" type="checkbox"><span id="motion-label">Page turns and falling leaves</span></label>
   </dialog>
 </body>
 </html>
