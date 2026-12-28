@@ -108,6 +108,14 @@ figcaption { display: grid; gap: 10px; margin-top: 12px; font: 400 clamp(1.2rem,
 body:has(.reader:not([hidden])) {
   background: radial-gradient(ellipse at 50% 43%, var(--card) 6%, var(--paper) 55%, color-mix(in srgb, var(--line) 72%, var(--paper)));
 }
+.reader-watermark {
+  position: fixed;
+  inset: 0;
+  background: url("./logo.png") center / cover no-repeat;
+  mix-blend-mode: multiply;
+  opacity: .085;
+  pointer-events: none;
+}
 .reader-head { position: relative; margin-bottom: 4px; }
 .book-shell {
   --page-ratio: .88;
@@ -177,9 +185,9 @@ html[lang="hi"] .book-shell { --page-ratio: .793; }
 }
 .book-image {
   position: absolute;
-  inset: 2.4% 3% 4.2%;
+  inset: 2.4% 3% 7%;
   width: 94%;
-  height: 93.4%;
+  height: 90.6%;
   object-fit: contain;
   mix-blend-mode: multiply;
   -webkit-user-drag: none;
@@ -187,18 +195,30 @@ html[lang="hi"] .book-shell { --page-ratio: .793; }
 .leaf-page[data-state="pending"] .book-image, .leaf-page[data-state="error"] .book-image { visibility: hidden; }
 .leaf-page[data-state="pending"] .page-message { animation: reveal-message 120ms 250ms both; }
 @keyframes reveal-message { from { opacity: 0; } to { opacity: 1; } }
+.page-seal {
+  position: absolute;
+  z-index: 1;
+  bottom: .95%;
+  left: 50%;
+  width: 14%;
+  height: 5.3%;
+  transform: translateX(-50%);
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
 .folio {
   position: absolute;
   z-index: 1;
   bottom: 1.25%;
-  inset-inline: 0;
+  inset-inline-start: 13%;
   color: #735b40;
-  text-align: center;
   font: .72rem/1 var(--serif);
   pointer-events: none;
 }
 .endpaper { display: grid; place-items: center; background: radial-gradient(ellipse, #f9efd9, #e7d3aa); }
-.endpaper img { width: 25%; opacity: .58; mix-blend-mode: multiply; }
+.leaf-page.right .folio { inset-inline: auto 13%; }
+.endpaper-seal { width: 25%; opacity: .68; mix-blend-mode: multiply; }
 .page-message { position: absolute; z-index: 2; inset: 15px; display: grid; align-content: center; justify-items: center; gap: 10px; padding: 10px; color: var(--muted); text-align: center; }
 .page-message:not(.is-error) { pointer-events: none; }
 .corner {

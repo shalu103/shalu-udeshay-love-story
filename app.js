@@ -135,16 +135,22 @@ function picture(number, decorative = false) {
   return img;
 }
 
+function bookSeal(className) {
+  const mark = new Image();
+  mark.className = className;
+  mark.alt = "";
+  mark.draggable = false;
+  mark.src = "./logo.png";
+  return mark;
+}
+
 function pageSurface(number, side) {
   const leaf = document.createElement("div");
   leaf.className = "leaf-page " + side;
   if (!number) {
     leaf.classList.add("endpaper");
     leaf.setAttribute("aria-hidden", "true");
-    const mark = new Image();
-    mark.alt = "";
-    mark.src = "./logo.png";
-    leaf.append(mark);
+    leaf.append(bookSeal("endpaper-seal"));
     return leaf;
   }
 
@@ -177,7 +183,7 @@ function pageSurface(number, side) {
     message.append(retry);
   };
   retry.onclick = () => { img.removeAttribute("src"); load(); };
-  leaf.append(img, message);
+  leaf.append(img, bookSeal("page-seal"), message);
   if (number <= book.pages) {
     const folio = document.createElement("span");
     folio.className = "folio";
@@ -226,9 +232,10 @@ function sheetSide(leaf, reverse) {
   if (leaf?.dataset.number) {
     const img = picture(Number(leaf.dataset.number), true);
     img.src = pageSource(leaf.dataset.number);
-    side.append(img);
+    side.append(img, bookSeal("page-seal"));
   } else {
     side.classList.add("endpaper");
+    side.append(bookSeal("endpaper-seal"));
   }
   return side;
 }
