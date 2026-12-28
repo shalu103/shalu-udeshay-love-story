@@ -8,7 +8,7 @@ const labels = {
     wedding: "Our wedding", theme: "Theme", themes: "Reader theme", options: ["Rose", "Moonlight", "Marigold"], close: "Close",
     cornerPrev: "Turn back at the corner", cornerNext: "Turn forward at the corner",
     spreadHint: "Turn a corner or use the left and right arrow keys.", phoneHint: "Swipe up for the next page, down for the previous page, or pinch with two fingers to zoom.",
-    motion: "Page turns and falling leaves",
+    motion: "Page turns, falling leaves and cartoon characters",
     spread: (first, last, total) => "Pages " + first + "–" + last + " of " + total,
     language: "Story language", photo: "Udeshay and Shalu together", hands: "Udeshay and Shalu holding hands",
     coverAlt: "Udeshay and Shalu in their wedding clothes",
@@ -22,7 +22,7 @@ const labels = {
     wedding: "हमारी शादी", theme: "रंग", themes: "किताब का रंग", options: ["गुलाब", "चाँदनी", "गेंदा"], close: "बंद करें",
     cornerPrev: "कोने से पिछला पन्ना पलटें", cornerNext: "कोने से अगला पन्ना पलटें",
     spreadHint: "पन्ना पलटने के लिए कोने पर टैप करें या बायाँ या दायाँ तीर दबाएँ।", phoneHint: "अगले पन्ने के लिए ऊपर, पिछले पन्ने के लिए नीचे स्वाइप करें। बड़ा करने के लिए दो उँगलियों का इस्तेमाल करें।",
-    motion: "पन्ने पलटने और पत्तियाँ गिरने की ऐनिमेशन",
+    motion: "पन्नों, पत्तियों और किरदारों की ऐनिमेशन",
     spread: (first, last, total) => "पन्ने " + first + "–" + last + " / " + total,
     language: "कहानी की भाषा", photo: "उदेशय और शालू साथ में", hands: "उदेशय और शालू के हाथ",
     coverAlt: "शादी के जोड़े में उदेशय और शालू",
@@ -51,6 +51,10 @@ let visibleLeaves = [];
 let turnTimer;
 let view = { scale: 1, x: 0, y: 0 };
 let gesture;
+let hindiPages;
+let hindiRequest;
+let castImage;
+let castRun = 0;
 
 function savedPage() {
   const value = Number(store.get("story-page-" + language));
@@ -58,9 +62,9 @@ function savedPage() {
 }
 
 function pageSource(number) {
-  if (number === book.pages + 1) return "./pre.webp";
-  if (number === book.pages + 2) return "./hands.webp";
-  return "./pages/" + language + "/" + number + ".webp";
+  if (number === book.pages + 1) return "/pre.webp";
+  if (number === book.pages + 2) return "/hands.webp";
+  return "/pages/" + language + "/" + number + ".webp";
 }
 
 function pageLabel(number) {
@@ -104,6 +108,7 @@ function setMotion() {
   document.documentElement.dataset.motion = enabled ? "on" : "off";
   $("motion").checked = enabled;
   $("motion").disabled = reduced.matches;
+  if (!enabled) clearCharacters();
   if (!enabled && turnLayer.firstChild) renderBook();
 }
 
@@ -140,8 +145,47 @@ function bookSeal(className) {
   mark.className = className;
   mark.alt = "";
   mark.draggable = false;
-  mark.src = "./logo.png";
+  mark.src = "/logo.png";
   return mark;
+}
+
+function hindiText(number) {
+  if (language !== "hi" || !hindiPages?.[number - 1]) return null;
+  const sheet = document.createElement("div");
+  sheet.className = "hi-text-sheet";
+  sheet.dataset.page = number;
+  const content = document.createElement("div");
+  content.className = "hi-text-flow";
+  content.innerHTML = hindiPages[number - 1];
+  sheet.append(content);
+  return sheet;
+}
+
+function loadHindiPages() {
+  if (language !== "hi" || hindiPages || hindiRequest) return;
+  hindiRequest = fetch("/assets/hindi-pages.json")
+    .then((response) => {
+      if (!response.ok) throw new Error("Hindi edition is unavailable");
+      return response.json();
+    })
+    .then((pages) => {
+      if (!Array.isArray(pages) || pages.length !== BOOKS.hi.pages || !pages.every((p) => typeof p === "string" && p.length)) return;
+      hindiPages = pages;
+      if (language === "hi" && !$("read").hidden) {
+        renderBook();
+        playCharacters();
+      }
+    })
+    .catch(() => { /* The original page images remain available as a fallback. */ })
+    .finally(() => { hindiRequest = null; });
+}
+
+function pageFolio(number) {
+  const folio = document.createElement("span");
+  folio.className = "folio";
+  folio.setAttribute("aria-hidden", "true");
+  folio.textContent = number;
+  return folio;
 }
 
 function pageSurface(number, side) {
@@ -155,6 +199,12 @@ function pageSurface(number, side) {
   }
 
   leaf.dataset.number = number;
+  const text = hindiText(number);
+  if (text) {
+    leaf.dataset.state = "ready";
+    leaf.append(text, bookSeal("page-seal"), pageFolio(number));
+    return leaf;
+  }
   const img = picture(number);
   const message = document.createElement("div");
   message.className = "page-message";
@@ -184,19 +234,13 @@ function pageSurface(number, side) {
   };
   retry.onclick = () => { img.removeAttribute("src"); load(); };
   leaf.append(img, bookSeal("page-seal"), message);
-  if (number <= book.pages) {
-    const folio = document.createElement("span");
-    folio.className = "folio";
-    folio.setAttribute("aria-hidden", "true");
-    folio.textContent = number;
-    leaf.append(folio);
-  }
+  if (number <= book.pages) leaf.append(pageFolio(number));
   load();
   return leaf;
 }
 
 function prefetch() {
-  if (navigator.connection?.saveData) return;
+  if (navigator.connection?.saveData || (language === "hi" && hindiPages)) return;
   const next = pagesFor(page).filter(Boolean).at(-1) + 1;
   for (let i = next; i < next + (wide.matches ? 2 : 1) && i <= book.pages + 2; i++) {
     const upcoming = new Image();
@@ -216,8 +260,43 @@ function showLeaves(leaves) {
   spread.replaceChildren(...leaves);
 }
 
+function clearCharacters() {
+  castRun++;
+  $("story-cast").replaceChildren();
+}
+
+async function playCharacters() {
+  clearCharacters();
+  if (document.documentElement.dataset.motion === "off") return;
+  const run = castRun;
+  if (!castImage) {
+    castImage = new Image();
+    castImage.src = "/assets/story-couple.webp";
+  }
+  try {
+    await castImage.decode();
+  } catch {
+    castImage = null;
+    return;
+  }
+  if (run !== castRun) return;
+  const track = document.createElement("div");
+  track.className = "story-cast-track";
+  for (const pose of ["girl", "boy", "hug"]) {
+    const sprite = document.createElement("i");
+    sprite.className = "story-sprite " + pose;
+    track.append(sprite);
+  }
+  $("story-cast").append(track);
+  // Leave the page clear once the moment has played.
+  track.addEventListener("animationend", (event) => {
+    if (event.target === track) track.remove();
+  });
+}
+
 function renderBook() {
   clearTurn();
+  clearCharacters();
   bookShell.dataset.wide = wide.matches;
   setView(1);
   showLeaves(pagesFor(page).map((number, i) => pageSurface(number, i === 0 ? "left" : "right")));
@@ -230,9 +309,14 @@ function sheetSide(leaf, reverse) {
   side.className = "sheet-side " + (leaf?.classList.contains("left") ? "left" : "right");
   if (reverse) side.classList.add("reverse");
   if (leaf?.dataset.number) {
-    const img = picture(Number(leaf.dataset.number), true);
-    img.src = pageSource(leaf.dataset.number);
-    side.append(img, bookSeal("page-seal"));
+    const text = leaf.querySelector(".hi-text-sheet");
+    if (text) {
+      side.append(text.cloneNode(true), bookSeal("page-seal"));
+    } else {
+      const img = picture(Number(leaf.dataset.number), true);
+      img.src = pageSource(leaf.dataset.number);
+      side.append(img, bookSeal("page-seal"));
+    }
   } else {
     side.classList.add("endpaper");
     side.append(bookSeal("endpaper-seal"));
@@ -263,6 +347,7 @@ function animateTurn(forward) {
     showLeaves(target);
     updatePosition();
     prefetch();
+    playCharacters();
   }
 
   sheet.addEventListener("animationend", (event) => { if (event.target === sheet) finish(); });
@@ -274,6 +359,7 @@ function goTo(number, animate = false) {
   const forward = number > page;
   const sameSpread = pagesFor(number)[0] === pagesFor(page)[0];
   page = number;
+  clearCharacters();
   setView(1);
   store.set("story-page-" + language, number);
   if (sameSpread && !turnLayer.firstChild) {
@@ -282,6 +368,7 @@ function goTo(number, animate = false) {
     animateTurn(forward);
   } else {
     renderBook();
+    playCharacters();
   }
 }
 
@@ -293,14 +380,20 @@ function turn(forward) {
 }
 
 function showView(focusHeading = false) {
-  const reading = location.hash === "#read";
+  const reading = !/^\/cover\/?$/.test(location.pathname) && location.hash === "#read";
+  loadHindiPages();
   $("landing").hidden = reading;
   $("read").hidden = !reading;
   const languageSlot = $(reading ? "book-language" : "cover-language");
   if ($("languages").parentElement !== languageSlot) languageSlot.append($("languages"));
   $("open-label").textContent = page > 1 ? ui.resume : ui.open;
-  if (reading) renderBook();
-  else clearTurn();
+  if (reading) {
+    renderBook();
+    playCharacters();
+  } else {
+    clearTurn();
+    clearCharacters();
+  }
   if (focusHeading) {
     const heading = reading ? $("reader-title") : $("title");
     heading.tabIndex = -1;
@@ -312,7 +405,7 @@ function showView(focusHeading = false) {
 function returnToCover(event) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  if (location.hash) history.pushState(null, "", location.pathname + location.search);
+  if (location.pathname !== "/cover" || location.hash) history.pushState(null, "", "/cover");
   showView(true);
 }
 
@@ -359,6 +452,13 @@ binding.addEventListener("touchmove", (event) => {
     setView(view.scale, gesture.origin.x + touch.clientX - gesture.x, gesture.origin.y + touch.clientY - gesture.y);
   }
 }, { passive: true });
+
+binding.addEventListener("pointermove", (event) => {
+  if (event.pointerType === "touch" || !$("story-cast").firstChild) return;
+  const box = binding.getBoundingClientRect();
+  $("story-cast").style.setProperty("--cast-follow", ((event.clientX - box.left) / box.width - .5) * 16 + "px");
+});
+binding.addEventListener("pointerleave", () => $("story-cast").style.removeProperty("--cast-follow"));
 
 binding.addEventListener("touchcancel", () => { gesture = null; }, { passive: true });
 binding.addEventListener("touchend", (event) => {

@@ -1,3 +1,16 @@
+@font-face {
+  font-family: "Tiro Devanagari Hindi";
+  src: url("/assets/tiro-devanagari-hindi.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0900-097F, U+1CD0-1CFF, U+200C-200D, U+A830-A839, U+A8E0-A8FF, U+11B00-11B09;
+}
+html[lang="hi"] {
+  --serif: "Tiro Devanagari Hindi", Georgia, serif;
+  --sans: "Tiro Devanagari Hindi", system-ui, sans-serif;
+}
+[lang="hi"] { font-family: "Tiro Devanagari Hindi", system-ui, sans-serif; }
+
 :root {
   color-scheme: light;
   --paper: #f8f1e7;
@@ -111,7 +124,7 @@ body:has(.reader:not([hidden])) {
 .reader-watermark {
   position: fixed;
   inset: 0;
-  background: url("./logo.png") center / cover no-repeat;
+  background: url("/logo.png") center / cover no-repeat;
   mix-blend-mode: multiply;
   opacity: .085;
   pointer-events: none;
@@ -390,3 +403,71 @@ dialog::backdrop { background: #1c1118b3; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .leaves { display: none; }
 }
+
+.story-cast {
+  position: absolute;
+  z-index: 5;
+  inset: auto 0 5%;
+  height: 22%;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.story-cast-track {
+  position: absolute;
+  inset: 0;
+  translate: var(--cast-follow, 0px) 0;
+  transition: translate 170ms ease-out;
+  animation: let-read 2.05s both;
+}
+.story-sprite {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: clamp(44px, 12cqw, 75px);
+  aspect-ratio: 1 / 2;
+  translate: -50% 0;
+  transform-origin: bottom;
+  background: url("/assets/story-couple.webp") 0 50% / 300% 100% no-repeat;
+  filter: drop-shadow(0 4px 4px #63352130);
+  --travel: clamp(52px, 25cqw, 210px);
+  --bounce: clamp(13px, 2.4cqw, 25px);
+}
+.story-sprite.girl { --side: -1; animation: story-hop 1.3s ease-in-out both; }
+.story-sprite.boy { --side: 1; background-position-x: 50%; animation: story-hop 1.3s ease-in-out both; }
+.story-sprite.hug { background-position-x: 100%; animation: story-hug 1.3s ease-in-out both; }
+@keyframes story-hop {
+  0%, 10% { transform: translateX(calc(var(--side) * var(--travel))); opacity: 1; }
+  29% { transform: translate(calc(var(--side) * var(--travel) * .73), calc(-1 * var(--bounce))) rotate(calc(var(--side) * -7deg)); }
+  45% { transform: translateX(calc(var(--side) * var(--travel) * .56)) scale(1.04,.95); }
+  60% { transform: translate(calc(var(--side) * var(--travel) * .28), calc(-.8 * var(--bounce))); opacity: 1; }
+  75%, 100% { transform: translateX(calc(var(--side) * 18px)); opacity: 0; }
+}
+@keyframes story-hug {
+  0%, 60% { opacity: 0; transform: scale(.96); }
+  78% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes let-read {
+  0%, 77% { opacity: .96; }
+  100% { opacity: 0; }
+}
+.book[data-zoomed="true"] .story-cast, html[data-motion="off"] .story-cast { display: none; }
+@media (prefers-reduced-motion: reduce) { .story-cast { display: none; } }
+
+.hi-text-sheet {
+  position: absolute;
+  inset: 3% 6% 7.5%;
+  container-type: size;
+}
+.hi-text-flow {
+  display: flow-root;
+  font: 400 3.46cqw/1.29 "Tiro Devanagari Hindi", Georgia, serif;
+  color: #2c1810;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.hi-text-sheet[data-page="7"] .hi-text-flow { font-size: 3.28cqw; }
+.hi-text-flow p { margin: 0 0 .32em; }
+.hi-illustration { display: grid; justify-items: center; margin: .5em 0; }
+.hi-illustration img { width: auto; height: auto; max-width: 100%; max-height: 39cqh; object-fit: contain; }
+.hi-text-flow:has(.hi-illustration ~ .hi-illustration) .hi-illustration img { max-height: 26cqh; }
